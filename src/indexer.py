@@ -14,8 +14,15 @@ _TOKEN_PATTERN = re.compile(r"[a-z0-9]+(?:'[a-z0-9]+)*")
 def tokenize(text: str) -> list[str]:
 	"""Return lowercase word tokens extracted from text.
 
-	Apostrophes are preserved when they appear inside a word, such as in
-	"don't" or "quotes.toscrape.com's" style text fragments.
+	Converts text to lowercase, removes punctuation (except apostrophes within words),
+	and extracts tokens using a regular expression. Preserves apostrophes in words
+	such as "don't" or "it's".
+
+	Args:
+		text: The text to tokenize.
+
+	Returns:
+		A list of lowercase word tokens. Returns an empty list if text is empty.
 	"""
 
 	if not text:
@@ -27,8 +34,23 @@ def tokenize(text: str) -> list[str]:
 def build_index(pages: dict[str, str]) -> dict[str, dict[str, dict[str, object]]]:
 	"""Build an inverted index from page URLs to their text content.
 
-	The returned index maps each token to the pages where it appears, along with
-	frequency counts and token positions within each page.
+	Tokenizes the text of each page and creates a mapping from each token to the
+	pages where it appears, storing frequency and position information for each token
+	on each page.
+
+	Args:
+		pages: A dictionary mapping page URLs to their text content.
+
+	Returns:
+		An inverted index with structure:
+		{
+		    "word": {
+		        "url": {"frequency": int, "positions": list[int]},
+		        ...
+		    },
+		    ...
+		}
+		Returns an empty dictionary if pages is empty.
 	"""
 
 	index: dict[str, dict[str, dict[str, object]]] = {}

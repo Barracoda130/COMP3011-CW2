@@ -14,16 +14,31 @@ from src import crawler, indexer, search, storage
 # Global state: the loaded index
 _index: dict[str, Any] | None = None
 INDEX_PATH = Path("data/index.json")
-
+SITE_URL = "https://quotes.toscrape.com/"
 
 def handle_build() -> None:
-	"""Crawl the site, build the index, and save it."""
+	"""Crawl the site, build the index, and save it to disk.
+
+	Fetches pages from https://quotes.toscrape.com/ using a 6-second politeness delay,
+	builds an inverted index, and saves it to data/index.json. Updates the global
+	_index variable with the newly built index. Prints progress messages and success
+	or error information.
+
+	Args:
+		None.
+
+	Returns:
+		None.
+
+	Raises:
+		No exceptions are raised; errors are caught and printed as user-friendly messages.
+	"""
 
 	global _index
 
 	try:
-		print("Crawling https://quotes.toscrape.com/...")
-		pages = crawler.crawl_site(delay_seconds=6)
+		print(f"Crawling {SITE_URL}...")
+		pages = crawler.crawl_site(SITE_URL, delay_seconds=6)
 		print(f"Crawled {len(pages)} pages.")
 
 		print("Building index...")
@@ -40,7 +55,21 @@ def handle_build() -> None:
 
 
 def handle_load() -> None:
-	"""Load the index from disk."""
+	"""Load the index from disk.
+
+	Loads the index from data/index.json and updates the global _index variable.
+	If the file does not exist, prints a helpful message telling the user to run
+	'build' first. Prints success or error messages.
+
+	Args:
+		None.
+
+	Returns:
+		None.
+
+	Raises:
+		No exceptions are raised; errors are caught and printed as user-friendly messages.
+	"""
 
 	global _index
 
@@ -56,7 +85,21 @@ def handle_load() -> None:
 
 
 def handle_print(args: list[str]) -> None:
-	"""Print the index entry for a word."""
+	"""Print the index entry for a word.
+
+	Displays the word, its entry (URLs, frequencies, and positions) from the currently
+	loaded index. Lookup is case-insensitive. If no index is loaded or the word is
+	not found, prints an appropriate error message.
+
+	Args:
+		args: A list containing the word to look up. If empty, prints a usage message.
+
+	Returns:
+		None.
+
+	Raises:
+		No exceptions are raised; errors are handled gracefully.
+	"""
 
 	if _index is None:
 		print("✗ No index loaded. Run 'build' or 'load' first.")
@@ -83,7 +126,21 @@ def handle_print(args: list[str]) -> None:
 
 
 def handle_find(args: list[str]) -> None:
-	"""Find pages containing all query terms."""
+	"""Find pages containing all query terms.
+
+	Searches the currently loaded index for pages that contain all provided query terms.
+	Ranks results by total frequency and displays them with scores. If no index is loaded,
+	the query is empty, or no results are found, prints an appropriate message.
+
+	Args:
+		args: A list of query terms to search for.
+
+	Returns:
+		None.
+
+	Raises:
+		No exceptions are raised; errors are handled gracefully.
+	"""
 
 	if _index is None:
 		print("✗ No index loaded. Run 'build' or 'load' first.")
@@ -107,7 +164,17 @@ def handle_find(args: list[str]) -> None:
 
 
 def print_help() -> None:
-	"""Print help text."""
+	"""Print help text showing available commands and usage examples.
+
+	Displays a formatted help message listing all supported commands, their descriptions,
+	and example usage.
+
+	Args:
+		None.
+
+	Returns:
+		None.
+	"""
 
 	help_text = """
 search> Available commands:
@@ -130,7 +197,22 @@ Examples:
 
 
 def main_loop() -> None:
-	"""Run the interactive command-line loop."""
+	"""Run the interactive command-line loop.
+
+	Prints a welcome message and then repeatedly prompts for user input with the
+	"search> " prompt. Parses commands and dispatches them to appropriate handlers.
+	Supported commands: build, load, print, find, help, exit, quit. Handles
+	KeyboardInterrupt (Ctrl+C) and EOFError (Ctrl+D) gracefully.
+
+	Args:
+		None.
+
+	Returns:
+		None.
+
+	Raises:
+		No exceptions are raised; all errors are caught and printed to the user.
+	"""
 
 	print("Search Engine Tool - Type 'help' for available commands")
 	while True:
@@ -169,7 +251,16 @@ def main_loop() -> None:
 
 
 def main() -> None:
-	"""Entry point for the search engine."""
+	"""Entry point for the search engine.
+
+	Starts the interactive command-line interface by calling main_loop().
+
+	Args:
+		None.
+
+	Returns:
+		None.
+	"""
 
 	main_loop()
 
