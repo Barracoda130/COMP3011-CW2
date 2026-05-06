@@ -129,9 +129,7 @@ def get_robots_delay(start_url: str) -> int | None:
     return None
 
 
-def crawl_site(
-    start_url: str = "https://quotes.toscrape.com/", delay_seconds: int = 6
-) -> dict[str, str]:
+def crawl_site(start_url: str, delay_seconds: int = 6) -> dict[str, str]:
     """Crawl the quote site and return page URLs mapped to searchable text.
 
     Starts at the given URL, extracts text from each page, follows pagination
