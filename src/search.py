@@ -1,0 +1,1 @@
+"""Search logic for querying the indexed quote collection."""

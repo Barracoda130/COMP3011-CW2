@@ -1,0 +1,1 @@
+"""Storage logic for saving and loading crawl and index data."""

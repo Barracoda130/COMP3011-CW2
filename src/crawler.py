@@ -1,0 +1,1 @@
+"""Crawling logic for retrieving pages from https://quotes.toscrape.com/."""

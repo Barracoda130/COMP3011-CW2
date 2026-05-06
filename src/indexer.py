@@ -1,0 +1,1 @@
+"""Indexing logic for organizing crawled quote data for search."""

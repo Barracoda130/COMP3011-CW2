@@ -1,0 +1,1 @@
+"""Command-line entry point for the search engine tool."""
