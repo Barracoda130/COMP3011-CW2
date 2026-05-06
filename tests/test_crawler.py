@@ -95,7 +95,7 @@ def test_get_robots_delay_returns_default_when_no_robots_txt(monkeypatch) -> Non
 
 	monkeypatch.setattr(crawler, "fetch_page", fake_fetch_page)
 
-	assert crawler.get_robots_delay("https://quotes.toscrape.com/", default_delay=6) == 6
+	assert crawler.get_robots_delay("https://quotes.toscrape.com/") is None
 
 
 def test_get_robots_delay_returns_default_when_no_crawl_delay(monkeypatch) -> None:
@@ -110,17 +110,20 @@ def test_get_robots_delay_returns_default_when_no_crawl_delay(monkeypatch) -> No
 
 	monkeypatch.setattr(crawler, "fetch_page", fake_fetch_page)
 
-	assert crawler.get_robots_delay("https://quotes.toscrape.com/", default_delay=6) == 6
+	assert crawler.get_robots_delay("https://quotes.toscrape.com/") is None
 
 def test_crawl_site_crawls_multiple_pages_without_sleeping_for_zero_delay(monkeypatch) -> None:
 	pages_by_url = {
+		"https://quotes.toscrape.com/robots.txt": ROBOTS_TXT_NO_DELAY,
 		"https://quotes.toscrape.com/": SAMPLE_HTML,
 		"https://quotes.toscrape.com/page/2/": SECOND_PAGE_HTML,
 	}
 	sleep_calls: list[int] = []
 
 	def fake_fetch_page(url: str) -> str:
-		return pages_by_url[url]
+		if url in pages_by_url:
+			return pages_by_url[url]
+		raise RuntimeError(f"URL not found: {url}")
 
 	def fake_sleep(seconds: int) -> None:
 		sleep_calls.append(seconds)
@@ -181,7 +184,7 @@ def test_crawl_site_uses_robots_txt_delay_when_available(monkeypatch) -> None:
 	result = crawler.crawl_site(delay_seconds=6)
 
 	assert len(result) == 2
-	assert sleep_calls == [3]
+	assert sleep_calls == [6]
 
 
 def test_crawl_site_calls_delay_between_pages_and_not_after_final_page(monkeypatch) -> None:

@@ -88,9 +88,8 @@ def get_robots_delay(start_url: str) -> int|None:
 def crawl_site(start_url: str = "https://quotes.toscrape.com/", delay_seconds: int = 6) -> dict[str, str]:
     """Crawl the quote site and return page URLs mapped to searchable text.
 
-    If delay_seconds > 0, fetch robots.txt to check for a Crawl-delay directive.
-    If found, use that delay; otherwise, use the provided delay_seconds.
-    If delay_seconds is 0, no delay is applied between requests.
+    Finds the delay from robots.txt if it exists for the website. 
+    Uses the larger of the robots.txt delay and the provided delay_seconds to avoid overloading the site.
     """
     robot_delay = get_robots_delay(start_url)
     if robot_delay is not None:
