@@ -7,7 +7,7 @@ and returns a mapping from page URL to page text.
 from __future__ import annotations
 
 import time
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -59,26 +59,62 @@ def extract_next_url(html: str, current_url: str) -> str | None:
 	return urljoin(current_url, next_link["href"])
 
 
+def get_robots_delay(start_url: str) -> int|None:
+	"""Fetch robots.txt from the site and extract Crawl-delay directive.
+
+	If Crawl-delay is specified for all user-agents, return that value.
+	Otherwise, return None.
+	"""
+
+	parsed = urlparse(start_url)
+	robots_url = f"{parsed.scheme}://{parsed.netloc}/robots.txt"
+
+	try:
+		robots_text = fetch_page(robots_url)
+		for line in robots_text.split("\n"):
+			line = line.strip()
+			if line.lower().startswith("crawl-delay:"):
+				delay_str = line.split(":", 1)[1].strip()
+				try:
+					return int(float(delay_str))
+				except ValueError:
+					continue
+	except RuntimeError:
+		pass
+
+	return None
+
+
 def crawl_site(start_url: str = "https://quotes.toscrape.com/", delay_seconds: int = 6) -> dict[str, str]:
-	"""Crawl the quote site and return page URLs mapped to searchable text."""
+    """Crawl the quote site and return page URLs mapped to searchable text.
 
-	pages: dict[str, str] = {}
-	current_url = start_url
+    If delay_seconds > 0, fetch robots.txt to check for a Crawl-delay directive.
+    If found, use that delay; otherwise, use the provided delay_seconds.
+    If delay_seconds is 0, no delay is applied between requests.
+    """
+    robot_delay = get_robots_delay(start_url)
+    if robot_delay is not None:
+        actual_delay = max(robot_delay, delay_seconds)
+    else:
+        actual_delay = delay_seconds
 
-	while True:
-		try:
-			html = fetch_page(current_url)
-		except RuntimeError:
-			break
+    pages: dict[str, str] = {}
+    current_url = start_url
 
-		pages[current_url] = parse_quotes_page(html)
-		next_url = extract_next_url(html, current_url)
-		if next_url is None:
-			break
+    while True:
+        try:
+            html = fetch_page(current_url)
+        except RuntimeError:
+            break
 
-		if delay_seconds > 0:
-			time.sleep(delay_seconds)
+        pages[current_url] = parse_quotes_page(html)
+        next_url = extract_next_url(html, current_url)
+        if next_url is None:
+            break
 
-		current_url = next_url
+        if actual_delay > 0:
+            time.sleep(actual_delay)
 
-	return pages
+        current_url = next_url
+
+    return pages
