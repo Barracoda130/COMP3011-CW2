@@ -15,6 +15,17 @@ from src import crawler, indexer, search, storage
 _index: dict[str, Any] | None = None
 INDEX_PATH = Path("data/index.json")
 SITE_URL = "https://quotes.toscrape.com/"
+DEFAULT_CRAWL_DELAY_SECONDS = 6
+
+
+def _get_loaded_index() -> dict[str, Any] | None:
+    """Return the loaded index if available and print the standard error otherwise."""
+
+    if _index is None:
+        print("✗ No index loaded. Run 'build' or 'load' first.")
+        return None
+
+    return _index
 
 
 def handle_build() -> None:
@@ -39,7 +50,7 @@ def handle_build() -> None:
 
     try:
         print(f"Crawling {SITE_URL}...")
-        pages = crawler.crawl_site(SITE_URL, delay_seconds=6)
+        pages = crawler.crawl_site(SITE_URL, delay_seconds=DEFAULT_CRAWL_DELAY_SECONDS)
         print(f"Crawled {len(pages)} pages.")
 
         print("Building index...")
@@ -104,8 +115,8 @@ def handle_print(args: list[str]) -> None:
             No exceptions are raised; errors are handled gracefully.
     """
 
-    if _index is None:
-        print("✗ No index loaded. Run 'build' or 'load' first.")
+    index = _get_loaded_index()
+    if index is None:
         return
 
     if not args:
@@ -113,7 +124,7 @@ def handle_print(args: list[str]) -> None:
         return
 
     word = args[0]
-    entry = search.get_word_entry(_index, word)
+    entry = search.get_word_entry(index, word)
 
     if entry is None:
         print(f"✗ Word not found: {word}")
@@ -145,15 +156,15 @@ def handle_find(args: list[str]) -> None:
             No exceptions are raised; errors are handled gracefully.
     """
 
-    if _index is None:
-        print("✗ No index loaded. Run 'build' or 'load' first.")
+    index = _get_loaded_index()
+    if index is None:
         return
 
     if not args:
         print("✗ Usage: find <query terms...>")
         return
 
-    results = search.find_pages(_index, args)
+    results = search.find_pages(index, args)
 
     if not results:
         print("No results found.")

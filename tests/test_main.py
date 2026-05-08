@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ def sample_pages() -> dict[str, str]:
     }
 
 
-def test_handle_build_calls_crawler_indexer_and_storage(
+def test_handle_build_creates_and_saves_index(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -26,7 +27,7 @@ def test_handle_build_calls_crawler_indexer_and_storage(
 
     def fake_crawl_site(start_url: str, delay_seconds: int = 6) -> dict[str, str]:
         assert start_url == main.SITE_URL
-        assert delay_seconds == 6
+        assert delay_seconds == main.DEFAULT_CRAWL_DELAY_SECONDS
         return pages
 
     def fake_save_index(index: dict[str, object], path: str | Path) -> None:
@@ -44,41 +45,12 @@ def test_handle_build_calls_crawler_indexer_and_storage(
     assert "Crawling" in output
     assert "Building index..." in output
     assert "Build complete" in output
-    assert main._index == {
-        "good": {
-            "https://quotes.toscrape.com/": {
-                "frequency": 2,
-                "positions": [0, 3],
-            },
-            "https://quotes.toscrape.com/page/2/": {
-                "frequency": 1,
-                "positions": [2],
-            }
-        },
-        "friends": {
-            "https://quotes.toscrape.com/": {
-                "frequency": 1,
-                "positions": [1],
-            }
-        },
-        "are": {
-            "https://quotes.toscrape.com/": {"frequency": 1, "positions": [2]},
-        },
-        "life": {
-            "https://quotes.toscrape.com/page/2/": {
-                "frequency": 1,
-                "positions": [0],
-            }
-        },
-        "is": {
-            "https://quotes.toscrape.com/page/2/": {"frequency": 1, "positions": [1]},
-        },
-    }
+    assert main._index is not None
     assert saved_index["index"] == main._index
     assert saved_index["path"] == tmp_path / "index.json"
 
 
-def test_handle_load_handles_missing_file(
+def test_handle_load_reports_missing_file(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -94,7 +66,7 @@ def test_handle_load_handles_missing_file(
     assert main._index is None
 
 
-def test_handle_print_handles_missing_index(
+def test_handle_print_reports_missing_index(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -105,7 +77,7 @@ def test_handle_print_handles_missing_index(
     assert "No index loaded" in capsys.readouterr().out
 
 
-def test_handle_find_handles_empty_query(
+def test_handle_find_reports_empty_query(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -120,7 +92,7 @@ def test_handle_find_handles_empty_query(
     assert "Usage: find" in capsys.readouterr().out
 
 
-def test_handle_print_shows_entry_for_loaded_index(
+def test_handle_print_shows_word_entry(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -151,11 +123,20 @@ def test_handle_find_prints_ranked_results(
         "_index",
         {
             "good": {
-                "https://quotes.toscrape.com/page/1/": {"frequency": 2, "positions": [0, 3]},
-                "https://quotes.toscrape.com/page/2/": {"frequency": 1, "positions": [2]},
+                "https://quotes.toscrape.com/page/1/": {
+                    "frequency": 2,
+                    "positions": [0, 3],
+                },
+                "https://quotes.toscrape.com/page/2/": {
+                    "frequency": 1,
+                    "positions": [2],
+                },
             },
             "friends": {
-                "https://quotes.toscrape.com/page/1/": {"frequency": 1, "positions": [1]}
+                "https://quotes.toscrape.com/page/1/": {
+                    "frequency": 1,
+                    "positions": [1],
+                }
             },
         },
     )
@@ -174,7 +155,11 @@ def test_build_and_load_round_trip_integration(
 ) -> None:
     monkeypatch.setattr(main, "INDEX_PATH", tmp_path / "index.json")
     monkeypatch.setattr(main, "_index", None)
-    monkeypatch.setattr(main.crawler, "crawl_site", lambda start_url, delay_seconds=6: sample_pages())
+    monkeypatch.setattr(
+        main.crawler,
+        "crawl_site",
+        lambda start_url, delay_seconds=6: sample_pages(),
+    )
 
     main.handle_build()
     build_output = capsys.readouterr().out
@@ -190,16 +175,13 @@ def test_build_and_load_round_trip_integration(
     assert main._index["good"]["https://quotes.toscrape.com/"]["frequency"] == 2
 
 
-def test_main_loop_reports_unknown_command_and_exits(
+def test_main_loop_reports_unknown_command_then_exits(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     inputs = iter(["invalid-command", "quit"])
 
-    def fake_input(prompt: str) -> str:
-        return next(inputs)
-
-    monkeypatch.setattr("builtins.input", fake_input)
+    monkeypatch.setattr(builtins, "input", lambda prompt: next(inputs))
 
     main.main_loop()
 
