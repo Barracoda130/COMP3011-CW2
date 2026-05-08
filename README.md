@@ -29,8 +29,8 @@ The tool is designed to demonstrate the full search-engine pipeline in a clear, 
 Clone the repository, move into the project directory, and install the dependencies:
 
 ```bash
-git clone <repository-url>
-cd <repository-name>
+git clone https://github.com/Barracoda130/COMP3011-CW2.git
+cd COMP3011-CW2
 pip install -r requirements.txt
 ```
 
